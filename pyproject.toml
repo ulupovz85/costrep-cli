@@ -1,0 +1,9 @@
+[project]
+name = "costrep-cli"
+version = "0.1.0"
+description = "Aggregate token usage logs into per-day and per-model cost tables."
+authors = [{ name = "L. Bennett" }]
+requires-python = ">=3.10"
+
+[project.scripts]
+costrep = "costrep.report:main"
