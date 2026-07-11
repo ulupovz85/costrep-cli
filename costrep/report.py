@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import argparse
 import json
+import sys
 from datetime import date, datetime
 from pathlib import Path
 
@@ -112,3 +114,44 @@ def format_table(buckets: list[CostBucket], label: str) -> str:
         f"{output_tokens:>12}  {cost:>10.4f}"
     )
     return "\n".join(lines)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Command line parser for the costrep entry point."""
+    parser = argparse.ArgumentParser(
+        prog="costrep",
+        description="Report token costs from a JSONL usage log.",
+    )
+    parser.add_argument("usage", help="path to a JSONL usage log")
+    parser.add_argument("--prices", required=True, help="path to a prices JSON document")
+    parser.add_argument(
+        "--group",
+        choices=("day", "model", "both"),
+        default="both",
+        help="grouping for the report (default: both)",
+    )
+    parser.add_argument("--json", action="store_true", help="emit machine-readable output")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the reporter and return a process exit code."""
+    args = build_parser().parse_args(argv)
+    try:
+        prices = load_prices(args.prices)
+        events = load_usage(args.usage, prices)
+    except UsageError as exc:
+        print(f"costrep: {exc}", file=sys.stderr)
+        return 2
+    groups: list[tuple[str, list[CostBucket]]] = []
+    if args.group in ("day", "both"):
+        groups.append(("day", aggregate(events, prices, "day")))
+    if args.group in ("model", "both"):
+        groups.append(("model", aggregate(events, prices, "model")))
+    if args.json:
+        payload = {label: [bucket.as_dict() for bucket in buckets] for label, buckets in groups}
+        print(json.dumps(payload, indent=2))
+        return 0
+    for label, buckets in groups:
+        print(format_table(buckets, label))
+    return 0
