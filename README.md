@@ -17,4 +17,6 @@ Prices are quoted per million tokens:
 }
 ```
 
+Limit the report to one grouping with `--group model` or `--group day`.
+
 Tests: `python -m unittest discover -s tests`
