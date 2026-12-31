@@ -179,6 +179,24 @@ class MainTest(unittest.TestCase):
         payload = json.loads(buffer.getvalue())
         self.assertEqual([row["key"] for row in payload["model"]], ["alpha", "beta"])
 
+    def test_json_output_groups_by_day_only(self):
+        with Workspace() as work:
+            argv = [
+                str(work.usage()),
+                "--prices",
+                str(work.prices()),
+                "--group",
+                "day",
+                "--json",
+            ]
+            buffer = io.StringIO()
+            with redirect_stdout(buffer):
+                code = main(argv)
+        self.assertEqual(code, 0)
+        payload = json.loads(buffer.getvalue())
+        self.assertEqual(sorted(payload), ["day"])
+        self.assertEqual([row["key"] for row in payload["day"]], ["2025-03-01", "2025-03-02"])
+
     def test_missing_price_file_returns_two(self):
         with Workspace() as work:
             argv = [str(work.usage()), "--prices", str(work.root / "missing.json")]
